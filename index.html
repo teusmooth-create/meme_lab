@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141127">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Solana Meme Intelligence Lab</title>
+<meta name="claude:search" content="A read-only educational dashboard for studying Solana meme tokens with sample data. Compare two data sources, view wallet distribution, check suspicious activity signals and backtest a moving average rule. Dark mobile analytics layout.">
+<style>
+:root{color-scheme:dark;--bg:#141127;--card:#1e1a38;--line:#342d5c;--text:#eeeaff;--mute:#a69ed0;--a:#8f7bff;--b:#3fd9c0;--warn:#ffb454;--bad:#ff6f91;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Roboto,sans-serif}
+main,header{max-width:900px;margin:auto;padding:12px 14px}
+main{padding-bottom:90px}
+h1{font-size:1.25rem;margin:0}h2{font-size:1.05rem;margin:18px 0 8px}
+small,.src{color:var(--mute);font-size:.72rem}.src{display:block;margin-top:4px}
+.flag{display:inline-block;border:1px solid var(--warn);color:var(--warn);border-radius:6px;padding:1px 8px;font-size:.75rem}
+input,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+input{width:100%;min-width:0}button{cursor:pointer}
+button[aria-pressed=true],.go{background:var(--a);border-color:var(--a);color:#120d2b;font-weight:600}
+:focus-visible{outline:2px solid var(--b)}
+.row{display:flex;gap:8px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.v{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+svg{width:100%;height:auto;display:block}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--a)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;padding:6px 2px;font-size:.75rem;border:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>Solana Meme Intelligence Lab</h1>
+<span class="flag">Sample data only. Nothing here is live.</span>
+<form id="f" class="row"><input id="q" placeholder="Token contract address" autocomplete="off" aria-label="Token contract address"><button class="go">Search</button></form>
+<div class="row" id="demos"></div>
+<small id="msg" role="status"></small>
+</header>
+<main>
+<section id="s0"></section><section id="s1" hidden></section><section id="s2" hidden></section><section id="s3" hidden></section><section id="s4" hidden></section>
+<p><small>Educational research tool. No wallet connection, signing or trading. Not financial advice.</small></p>
+</main>
+<nav id="nav"></nav>
+<script>
+const T='2026-01-15 12:00 UTC';
+const tokens=[
+{name:'Demo Otter',addr:'DemoAAAA11111111111111111111111111111111',price:.00421,liq:185000,mc:4210000,vol:640000,buys:2310,sells:1980,age:46,makers:1720,gp:.00423,gl:181500,gv:628000,top:[18,14,22,46],holders:8450,mint:'Revoked',freeze:'Revoked',new24:310,seed:7},
+{name:'Demo Rocket',addr:'DemoBBBB22222222222222222222222222222222',price:.000087,liq:14200,mc:870000,vol:1150000,buys:5120,sells:410,age:0.3,makers:290,gp:.000094,gl:11900,gv:890000,top:[52,19,11,18],holders:640,mint:'Active',freeze:'Revoked',new24:590,seed:23}];
+let t=tokens[0],ma=10;
+const $=i=>document.getElementById(i);
+const usd=n=>n<1?'$'+n.toPrecision(3):'$'+Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(n);
+const src=s=>`<span class="src">${s} (sample)<br>${T}</span>`;
+const card=(k,v,s)=>`<div class="card"><small>${k}</small><div class="v">${v}</div>${src(s)}</div>`;
+function series(seed,n=90){let x=seed,p=1;return Array.from({length:n},(_,i)=>{x=(x*16807)%2147483647;p*=1+(x/2147483647-.5)*.16+Math.sin(i/11)*.018;return p})}
+function chart(lines,label){const all=lines.flatMap(l=>l.d),lo=Math.min(...all),hi=Math.max(...all);
+return `<svg viewBox="0 0 320 140" role="img" aria-label="${label}">`+lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="2" points="${l.d.map((v,i)=>(i*320/(l.d.length-1)).toFixed(1)+','+(134-(v-lo)/(hi-lo||1)*128).toFixed(1)).join(' ')}"/>`).join('')+'</svg>'}
+const key=a=>a.map(([c,n])=>`<small style="color:${c};margin-right:12px">● ${n}</small>`).join('');
+
+function overview(){const s=series(t.seed),k=t.price/s[89];
+$('s0').innerHTML=`<h2>${t.name}</h2><div class="grid">${card('Price',usd(t.price),'DexScreener-style')}${card('Liquidity',usd(t.liq),'DexScreener-style')}${card('Market cap',usd(t.mc),'DexScreener-style')}${card('24h volume',usd(t.vol),'DexScreener-style')}${card('24h buys',t.buys,'DexScreener-style')}${card('24h sells',t.sells,'DexScreener-style')}${card('Pool age',t.age<1?Math.round(t.age*24)+' hours':t.age+' days','GeckoTerminal-style')}</div>
+<h2>90-day price</h2><div class="card">${chart([{d:s.map(v=>v*k),c:'var(--b)'}],'Sample price history')}${src('Generated series; illustrative even if longer than pool age')}</div>`}
+
+function compare(){$('s1').innerHTML='<h2>Source comparison</h2>'+[['Price',t.price,t.gp],['Liquidity',t.liq,t.gl],['24h volume',t.vol,t.gv]].map(([n,a,b])=>{const d=Math.abs(a-b)/((a+b)/2)*100,m=Math.max(a,b);
+return `<div class="card" style="margin-bottom:8px"><b>${n}</b> <span class="flag">${d.toFixed(1)}% gap</span>${[['DexScreener-style',a,'var(--a)'],['GeckoTerminal-style',b,'var(--b)']].map(([l,v,c])=>`<div>${usd(v)}<div class="bar"><i style="width:${v/m*100}%;background:${c}"></i></div>${src(l)}</div>`).join('')}</div>`}).join('')+'<small>Gaps can come from different pools, update times or calculation methods.</small>'}
+
+function wallets(){const n=['Top 10 wallets','Wallets 11–50','Wallets 51–200','All others'],c=['var(--bad)','var(--warn)','var(--a)','var(--b)'];let o=0;
+$('s2').innerHTML=`<h2>Wallet distribution</h2><div class="card"><svg viewBox="0 0 42 42" style="max-width:220px;margin:auto" role="img" aria-label="Supply share by wallet group">${t.top.map((v,i)=>{const r=`<circle r="15.9" cx="21" cy="21" fill="none" stroke="${c[i]}" stroke-width="7" stroke-dasharray="${v} ${100-v}" stroke-dashoffset="${25-o}"/>`;o+=v;return r}).join('')}</svg>${t.top.map((v,i)=>`<div style="color:${c[i]}">${n[i]}: ${v}%</div>`).join('')}${src('On-chain indexer')}</div>
+<h2>On-chain analysis</h2><div class="grid">${card('Holders',t.holders,'On-chain indexer')}${card('New wallets, 24h',t.new24,'On-chain indexer')}${card('Mint authority',t.mint,'Solana RPC')}${card('Freeze authority',t.freeze,'Solana RPC')}</div><p><small>A large wallet can be a liquidity pool or an exchange, not one person.</small></p>`}
+
+function detector(){const gap=Math.abs(t.price-t.gp)/t.price*100,r=t.vol/t.liq,tx=(t.buys+t.sells)/t.makers,bs=t.buys/(t.buys+t.sells)*100;
+const list=[['Volume to liquidity',r.toFixed(1)+'×',r>10,'Very high turnover may mean repeated trading of the same funds.','A viral moment can also cause it.'],
+['Trades per wallet',tx.toFixed(1),tx>8,'Few wallets making many trades can point to bots or wash trading.','Arbitrage bots do this legitimately.'],
+['Buy share of trades',bs.toFixed(0)+'%',bs>75||bs<25,'A one-sided flow may be coordinated, or selling may be restricted.','Early launches are often one-sided.'],
+['Top 10 concentration',t.top[0]+'%',t.top[0]>30,'A few holders could move the price sharply.','Pools and locked vesting inflate this.'],
+['Pool age',t.age+' days',t.age<2,'Little history to judge behaviour.','Every token starts new.'],
+['Price gap between sources',gap.toFixed(1)+'%',gap>5,'Data may be thin, delayed or from different pools.','Fast markets create temporary gaps.']];
+const f=list.filter(x=>x[2]).length;
+$('s3').innerHTML=`<h2>Organic activity detector</h2><div class="card"><div class="v">${f} of ${list.length} checks flagged</div><small>Flags are reasons to investigate, not proof of manipulation. Zero flags does not mean safe. Thresholds are illustrative.</small>${src('Calculated from the sample metrics')}</div>`+list.map(([n,v,h,why,alt])=>`<div class="card" style="margin-top:8px;border-left:4px solid var(${h?'--warn':'--b'})"><b>${n}: ${v}</b> <small>${h?'Worth checking':'Below threshold'}</small><div>${h?why:'This check did not cross its threshold.'}</div><small>Other explanation: ${alt}</small>${src('Lab calculation')}</div>`).join('')}
+
+function backtest(){$('s4').innerHTML=`<h2>Backtest (sample history)</h2><div class="card"><label>Moving average: <b id="mv"></b> days<input type="range" id="r" min="3" max="30" value="${ma}"></label><small>Hold while price closes above its average, otherwise stay out. Signal applies the next day. 1% cost per switch.</small></div><div id="out"></div>`;
+$('r').oninput=e=>{ma=+e.target.value;run()};run()}
+function run(){const p=series(t.seed);let e=100,h=0,peak=100,dd=0,n=0;const eq=[],bh=[];
+for(let i=30;i<p.length;i++){const avg=p.slice(i-ma,i).reduce((a,b)=>a+b)/ma,w=p[i-1]>avg?1:0;if(w!==h){e*=.99;n++;h=w}if(h)e*=p[i]/p[i-1];peak=Math.max(peak,e);dd=Math.max(dd,1-e/peak);eq.push(e);bh.push(100*p[i]/p[29])}
+$('mv').textContent=ma;const pc=v=>(v-100).toFixed(1)+'%';
+$('out').innerHTML=`<div class="grid" style="margin:8px 0">${card('Rule return',pc(e),'Backtest')}${card('Buy and hold',pc(bh.at(-1)),'Backtest')}${card('Max drawdown',(dd*100).toFixed(1)+'%','Backtest')}${card('Switches',n,'Backtest')}</div><div class="card">${chart([{d:eq,c:'var(--a)'},{d:bh,c:'var(--b)'}],'Rule versus buy and hold, last 60 sample days')}${key([['var(--a)','Rule'],['var(--b)','Buy and hold']])}${src('Generated series')}</div><p><small>Ignores slippage and failed trades. Trying many settings until one looks good is overfitting.</small></p>`}
+
+function render(){overview();compare();wallets();detector();backtest();[...$('demos').children].forEach((b,i)=>b.setAttribute('aria-pressed',tokens[i]===t))}
+tokens.forEach(x=>{const b=document.createElement('button');b.textContent=x.name;b.onclick=()=>{t=x;$('q').value=x.addr;$('msg').textContent='';render()};$('demos').append(b)});
+['Overview','Compare','Wallets','Activity','Backtest'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!i);b.onclick=()=>{[...$('nav').children].forEach((x,j)=>{x.setAttribute('aria-pressed',i===j);$('s'+j).hidden=i!==j});scrollTo(0,0)};$('nav').append(b)});
+$('f').onsubmit=e=>{e.preventDefault();const a=$('q').value.trim(),x=tokens.find(k=>k.addr===a);
+if(x){t=x;render();$('msg').textContent=''}else $('msg').textContent=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)?`No data for this address in sample mode. Still showing ${t.name}.`:'That is not a valid Solana address (32–44 base58 characters).'};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
